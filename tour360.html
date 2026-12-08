@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>סיור 360° פוטוריאליסטי בדירה — משפחת בן דוד</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #0f172a; color: #f8fafc; }
+    #viewer { position: fixed; inset: 0; cursor: grab; touch-action: none; }
+    #viewer:active { cursor: grabbing; }
+
+    .top-bar {
+      position: fixed; top: 10px; right: 10px; left: 10px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 8px 12px;
+    }
+    .title-area { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .title-area h1 { font-size: 15px; font-weight: 700; }
+    .nav-link {
+      font-size: 12px; color: #93c5fd; text-decoration: none; font-weight: 600;
+      border: 1px solid rgba(147,197,253,0.35); border-radius: 7px; padding: 4px 8px;
+    }
+    .nav-link:hover { background: rgba(147,197,253,0.15); }
+
+    .rooms-bar {
+      position: fixed; bottom: 14px; right: 14px; left: 14px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.16); border-radius: 14px; padding: 10px 12px;
+    }
+    .rooms-label { font-size: 12px; color: #cbd5e1; font-weight: 600; }
+    button.room-btn {
+      font-family: inherit; font-size: 13px; border-radius: 999px;
+      padding: 7px 14px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(30,41,59,0.9); color: #f8fafc; cursor: pointer; transition: all 0.15s;
+    }
+    button.room-btn:hover { background: rgba(51,65,85,0.95); }
+    button.room-btn.active { background: #2563eb; border-color: #3b82f6; font-weight: 700; }
+
+    .room-badge {
+      position: fixed; top: 68px; right: 14px; z-index: 15;
+      background: rgba(15,23,42,0.78); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 10px;
+      padding: 7px 12px; font-size: 12.5px; color: #e2e8f0;
+    }
+    .room-badge strong { display: block; color: #fff; font-size: 13.5px; }
+
+    #fade {
+      position: fixed; inset: 0; z-index: 18; background: #0f172a;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    #fade.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="viewer"></div>
+  <div id="fade"></div>
+
+  <div class="top-bar">
+    <div class="title-area">
+      <a class="nav-link" href="./index.html">← קטלוג הרהיטים</a>
+      <a class="nav-link" href="./apartment.html">סיור 3D (חדש מול קבלן)</a>
+      <h1>סיור 360° פוטוריאליסטי בדירה</h1>
+    </div>
+    <div style="font-size:12px;color:#cbd5e1;">גררו עם האצבע או העכבר להסתכלות 360°</div>
+  </div>
+
+  <div class="room-badge">
+    <strong id="room-name">מבואת הכניסה</strong>
+    <span id="room-desc">ארון שירות קשמיר עם נישת אלון מוארת ונישת תמונה</span>
+  </div>
+
+  <div class="rooms-bar">
+    <span class="rooms-label">עבור לחדר:</span>
+    <button class="room-btn active" data-room="entry">כניסה וארון שירות</button>
+    <button class="room-btn" data-room="living">סלון פתוח (אחרי ביטול חדר 2)</button>
+    <button class="room-btn" data-room="kitchen">מטבח ופינת אוכל</button>
+    <button class="room-btn" data-room="master">חדר שינה הורים</button>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+
+    const ROOMS = {
+      entry:   { name: 'מבואת הכניסה', desc: 'ארון שירות קשמיר עם נישת אלון מוארת ונישת תמונה', img: './panos/pano_entry.jpg' },
+      living:  { name: 'הסלון המורחב', desc: 'חלל פתוח ומואר אחרי ביטול חדר 2, ויטרינה למרפסת ומזנון אלון', img: './panos/pano_living.jpg' },
+      kitchen: { name: 'מטבח ופינת אוכל', desc: 'מטבח קשמיר, חצי-אי אלון עם 2 כיסאות ופינת אוכל ל-6', img: './panos/pano_kitchen.jpg' },
+      master:  { name: 'חדר שינה הורים', desc: 'ארון הזזה קשמיר, שידת מדפים מתחת לחלון ומיטה זוגית', img: './panos/pano_master.jpg' }
+    };
+
+    const viewer = document.getElementById('viewer');
+    const fadeEl = document.getElementById('fade');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    viewer.appendChild(renderer.domElement);
+
+    const geo = new THREE.SphereGeometry(50, 64, 40);
+    geo.scale(-1, 1, 1);
+    const loader = new THREE.TextureLoader();
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const sphere = new THREE.Mesh(geo, mat);
+    scene.add(sphere);
+
+    const cache = {};
+    function loadRoom(key) {
+      const r = ROOMS[key];
+      if (!r) return;
+      document.querySelectorAll('.room-btn').forEach(b => b.classList.toggle('active', b.dataset.room === key));
+      document.getElementById('room-name').textContent = r.name;
+      document.getElementById('room-desc').textContent = r.desc;
+
+      fadeEl.classList.add('show');
+      const applyTex = tex => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        mat.map = tex;
+        mat.needsUpdate = true;
+        setTimeout(() => fadeEl.classList.remove('show'), 120);
+      };
+      if (cache[key]) {
+        setTimeout(() => applyTex(cache[key]), 180);
+      } else {
+        loader.load(r.img, tex => { cache[key] = tex; applyTex(tex); });
+      }
+    }
+
+    document.querySelectorAll('.room-btn').forEach(b => {
+      b.onclick = () => loadRoom(b.dataset.room);
+    });
+
+    let lon = 0, lat = 0, dragging = false, lx = 0, ly = 0;
+    viewer.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      lon -= (e.clientX - lx) * 0.18;
+      lat = Math.max(-75, Math.min(75, lat + (e.clientY - ly) * 0.15));
+      lx = e.clientX; ly = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    viewer.addEventListener('wheel', e => {
+      camera.fov = Math.max(40, Math.min(95, camera.fov + e.deltaY * 0.04));
+      camera.updateProjectionMatrix();
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    loadRoom('entry');
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!dragging) lon += 0.03; // gentle auto-pan
+      const phi = THREE.MathUtils.degToRad(90 - lat);
+      const theta = THREE.MathUtils.degToRad(lon);
+      camera.lookAt(
+        Math.sin(phi) * Math.cos(theta),
+        Math.cos(phi),
+        Math.sin(phi) * Math.sin(theta)
+      );
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
