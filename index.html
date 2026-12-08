@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ארון שירות כניסה לבית — הדמיית תלת-ממד (202×235)</title>
+  <title>קטלוג נגרות תלת-ממד — משפחת בן דוד</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -13,7 +13,25 @@
       padding: 14px;
       line-height: 1.45;
     }
-    .container { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .catalog-nav {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 10px 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    }
+    .catalog-title {
+      width: 100%; font-size: 12px; font-weight: 700; color: #64748b;
+      margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .nav-pill {
+      font-family: inherit; font-size: 12.5px; border-radius: 999px;
+      padding: 6px 12px; border: 1px solid #cbd5e1; background: #f8fafc;
+      color: #1e293b; cursor: pointer; transition: all 0.15s ease;
+    }
+    .nav-pill:hover { background: #e2e8f0; }
+    .nav-pill.active {
+      background: #0f172a; color: #ffffff; border-color: #0f172a; font-weight: 600;
+    }
     .header {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;
@@ -64,18 +82,26 @@
     }
     .note-box strong { display: block; margin-bottom: 4px; color: #0f172a; }
     .note-box p { color: #475569; font-size: 12px; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div class="container">
+    <nav class="catalog-nav" id="catalog-nav">
+      <div class="catalog-title">
+        <span>קטלוג נגרות תלת-ממד (9 פריטים משרטוטי הדירה)</span>
+        <button id="btn-copy-link" style="font-size:11.5px;padding:4px 9px;">העתק קישור לפריט</button>
+      </div>
+    </nav>
+
     <div class="header">
       <div>
-        <h1>ארון שירות כניסה לבית — הדמיית תלת-ממד</h1>
-        <div class="subtitle">רוחב 202 ס"מ (101+101) • גובה 235 ס"מ (70+70+95) • גררו עם האצבע או העכבר לסיבוב חופשי</div>
+        <h1 id="item-title">ארון שירות כניסה לבית — הדמיית תלת-ממד</h1>
+        <div id="item-subtitle" class="subtitle">רוחב 202 ס"מ • גובה 235 ס"מ • גררו עם האצבע או העכבר לסיבוב חופשי</div>
       </div>
-      <div class="btn-group">
-        <button id="btn-opt-a" class="active">אפשרות א: פתח כפול באמצע</button>
-        <button id="btn-opt-b">אפשרות ב: פתח רק בימין האמצע</button>
+      <div id="option-buttons" class="btn-group">
+        <button id="btn-opt-a" class="active">אפשרות א</button>
+        <button id="btn-opt-b">אפשרות ב</button>
         <button id="btn-compare">השוואה זה לצד זה</button>
       </div>
     </div>
@@ -106,25 +132,16 @@
 
     <div id="viewport-grid" class="grid">
       <div id="card-main" class="card">
-        <div id="label-main" class="badge">אפשרות א: פתח כפול באמצע (101×70 ס"מ)</div>
+        <div id="label-main" class="badge"></div>
         <canvas id="canvas-main"></canvas>
       </div>
       <div id="card-second" class="card hidden">
-        <div class="badge">אפשרות ב: פתח רק בימין האמצע (50.5×70 ס"מ)</div>
+        <div id="label-second" class="badge"></div>
         <canvas id="canvas-second"></canvas>
       </div>
     </div>
 
-    <div class="notes">
-      <div class="note-box">
-        <strong>אפשרות א — פתח כפול באמצע (101×70 ס"מ)</strong>
-        <p>סימטרי ומאוורר יותר לעין בכניסה לבית. נותן משטח הנחה רחב למפתחות, תיקים ונוי, אך מפחית אחסון סגור ב-50.5×70 ס"מ.</p>
-      </div>
-      <div class="note-box">
-        <strong>אפשרות ב — פתח רק בימין האמצע (50.5×70 ס"מ)</strong>
-        <p>ממקסם אחסון סגור ומסודר (צד שמאל כולו סגור ומתחבר להכנה לתליית מעילים), ומשאיר נישה ממוקדת בצד ימין למפתחות.</p>
-      </div>
-    </div>
+    <div id="notes-container" class="notes"></div>
   </div>
 
   <script>
@@ -132,22 +149,584 @@
       cashmere: {
         door: [232, 224, 212], doorSide: [215, 206, 193], drawer: [228, 220, 208],
         plinth: [140, 132, 122], wood: [198, 155, 108], woodDark: [160, 120, 78],
-        handle: [120, 112, 102], interior: [218, 212, 204], rod: [170, 175, 182]
+        handle: [120, 112, 102], interior: [218, 212, 204], rod: [170, 175, 182],
+        corian: [248, 248, 246], mirror: [195, 218, 232], wall: [236, 234, 228],
+        metal: [185, 190, 196], glass: [210, 228, 238]
       },
       white: {
         door: [244, 244, 242], doorSide: [226, 226, 224], drawer: [240, 240, 238],
         plinth: [180, 180, 178], wood: [212, 175, 128], woodDark: [175, 138, 92],
-        handle: [145, 145, 145], interior: [230, 230, 228], rod: [170, 175, 182]
+        handle: [145, 145, 145], interior: [230, 230, 228], rod: [170, 175, 182],
+        corian: [252, 252, 252], mirror: [200, 222, 236], wall: [240, 240, 238],
+        metal: [195, 198, 202], glass: [215, 232, 242]
       },
       greige: {
         door: [196, 189, 179], doorSide: [176, 169, 159], drawer: [192, 185, 175],
         plinth: [110, 105, 98], wood: [142, 98, 66], woodDark: [108, 72, 46],
-        handle: [85, 80, 74], interior: [182, 176, 168], rod: [160, 165, 172]
+        handle: [85, 80, 74], interior: [182, 176, 168], rod: [160, 165, 172],
+        corian: [242, 240, 236], mirror: [185, 208, 222], wall: [225, 222, 216],
+        metal: [165, 170, 176], glass: [198, 216, 228]
+      }
+    };
+
+    const ITEMS = {
+      entry_closet: {
+        nav: 'ארון כניסה',
+        title: 'ארון שירות כניסה לבית — הדמיית תלת-ממד',
+        subtitle: 'רוחב 202 ס"מ (101+101) • גובה 235 ס"מ (70+70+95) • עומק 60 ס"מ',
+        hasOptions: true,
+        optALabel: 'אפשרות א: פתח כפול באמצע',
+        optBLabel: 'אפשרות ב: פתח רק בימין האמצע',
+        badgeA: 'אפשרות א: פתח כפול באמצע (101×70 ס"מ)',
+        badgeB: 'אפשרות ב: פתח רק בימין האמצע (50.5×70 ס"מ)',
+        dims: { W: 202, H: 235, D: 60 },
+        notes: [
+          { t: 'אפשרות א — פתח כפול באמצע (101×70 ס"מ)', p: 'סימטרי ומאוורר יותר לעין בכניסה לבית. נותן משטח הנחה רחב למפתחות, תיקים ונוי, אך מפחית אחסון סגור ב-50.5×70 ס"מ.' },
+          { t: 'אפשרות ב — פתח רק בימין האמצע (50.5×70 ס"מ)', p: 'ממקסם אחסון סגור ומסודר (צד שמאל כולו סגור ומתחבר להכנה לתליית מעילים), ומשאיר נישה ממוקדת בצד ימין למפתחות.' }
+        ],
+        build: (p, opt, open) => {
+          const boxes = [];
+          const add = (x1, y1, z1, x2, y2, z2, color, stroke = 'rgba(0,0,0,0.22)', isGlow = false) =>
+            boxes.push({ x1, y1, z1, x2, y2, z2, color, stroke, isGlow });
+          const W = 202, H = 235, D = 60, x0 = -W / 2, zB = -D / 2, zF = D / 2;
+          add(x0 + 2, 0, zB + 2, x0 + W - 2, 5, zF - 4, p.plinth);
+          add(x0, 5, zB, x0 + W, H, zB + 2, p.doorSide);
+          add(x0, 5, zB, x0 + 2, H, zF - 2, p.doorSide);
+          add(x0 + W - 2, 5, zB, x0 + W, H, zF - 2, p.doorSide);
+          add(x0, H - 2, zB, x0 + W, H, zF - 2, p.doorSide);
+          add(x0, 5, zB, x0 + W, 7, zF - 2, p.doorSide);
+          const drawerYs = [[5, 30], [30, 50], [50, 70]];
+          const pull = open ? 14 : 0;
+          for (let col = 0; col < 2; col++) {
+            const dx1 = x0 + col * 101 + 0.6, dx2 = x0 + (col + 1) * 101 - 0.6;
+            drawerYs.forEach(([y1, y2], idx) => {
+              const dz = idx === 2 ? pull : 0;
+              add(dx1, y1 + 0.5, zF - 2 + dz, dx2, y2 - 0.5, zF + dz, p.drawer);
+              add((dx1 + dx2) / 2 - 11, y2 - 3.5, zF - 0.2 + dz, (dx1 + dx2) / 2 + 11, y2 - 1, zF + 0.3 + dz, p.handle, 'rgba(0,0,0,0.35)');
+            });
+          }
+          const colW = 50.5;
+          for (let c = 0; c < 4; c++) {
+            const cx1 = x0 + c * colW, cx2 = cx1 + colW;
+            const isNiche = (opt === 'A' && (c === 1 || c === 2)) || (opt === 'B' && c === 2);
+            if (isNiche) {
+              add(cx1 + 1.5, 70, zB + 4, cx2 - 1.5, 140, zB + 6, p.woodDark, 'rgba(0,0,0,0.15)');
+              add(cx1 + 0.5, 70, zB + 4, cx2 - 0.5, 72.5, zF, p.wood);
+              add(cx1 + 0.5, 137.5, zB + 4, cx2 - 0.5, 140, zF, p.wood);
+              add(cx1 + 0.3, 70, zB + 4, cx1 + 2.3, 140, zF, p.wood);
+              add(cx2 - 2.3, 70, zB + 4, cx2 - 0.3, 140, zF, p.wood);
+              add(cx1 + 4, 136.5, zF - 8, cx2 - 4, 137.4, zF - 5, [255, 240, 195], 'rgba(255,220,140,0.6)', true);
+              if (c === 2) add(cx1 + 14, 72.5, 0, cx1 + 32, 78, 16, [238, 234, 228], 'rgba(0,0,0,0.2)');
+              else {
+                add(cx1 + 8, 72.5, -4, cx1 + 26, 77, 14, [112, 130, 122], 'rgba(0,0,0,0.2)');
+                add(cx1 + 31, 72.5, -2, cx1 + 40, 90, 7, [215, 198, 180], 'rgba(0,0,0,0.2)');
+              }
+              if (!open) add(cx1 + 0.5, 140.5, zF - 2, cx2 - 0.5, H - 0.5, zF, p.door);
+              else {
+                add(cx1 + 1, 140, zB + 2, cx2 - 1, H - 1, zB + 4, p.interior);
+                add(cx1 + 1, 170, zB + 2, cx2 - 1, 172, zF - 4, p.wood);
+                add(cx1 + 1, 202, zB + 2, cx2 - 1, 204, zF - 4, p.wood);
+              }
+            } else {
+              if (!open) add(cx1 + 0.5, 70.5, zF - 2, cx2 - 0.5, H - 0.5, zF, p.door);
+              else {
+                add(cx1 + 1, 70, zB + 2, cx2 - 1, H - 1, zB + 4, p.interior);
+                if (c === 0 || c === 3) {
+                  add(cx1 + 3, 72, zB + 8, cx2 - 3, 89, zF - 4, p.wood);
+                  add(cx1 + 3, 91, zB + 8, cx2 - 3, 108, zF - 4, p.wood);
+                  add(cx1 + 1, 140, zB + 2, cx2 - 1, 142, zF - 4, p.wood);
+                } else {
+                  add(cx1 + 1, 105, zB + 2, cx2 - 1, 107, zF - 4, p.wood);
+                  add(cx1 + 1, 140, zB + 2, cx2 - 1, 142, zF - 4, p.wood);
+                }
+                if (c === 0 || c === 1) add(cx1 + 2, 222, -2, cx2 - 2, 224.5, 1, p.rod);
+                else {
+                  add(cx1 + 1, 170, zB + 2, cx2 - 1, 172, zF - 4, p.wood);
+                  add(cx1 + 1, 202, zB + 2, cx2 - 1, 204, zF - 4, p.wood);
+                }
+              }
+            }
+          }
+          return boxes;
+        }
+      },
+
+      master_bedroom: {
+        nav: 'חדר הורים',
+        title: 'חדר הורים: ארון הזזה + שידת מדפים — הדמיית תלת-ממד',
+        subtitle: 'ארון הזזה 230×240 (עומק 62) • שידת מדפים 228 (עומק 35) • סמנו "פתח דלתות" למבט פנים',
+        hasOptions: false,
+        badgeA: 'ארון הזזה 230×240 + שידת מדפים 103+125 ס"מ',
+        dims: { W: 458, H: 240, D: 62 },
+        notes: [
+          { t: 'ארון הזזה (230×240 ס"מ, עומק 62)', p: '2 דלתות הזזה (115+115). במבט פנים: בצד שמאל 4 מגירות (25+20+20+20), תלייה בגובה 105 ס"מ ותא עליון 45 ס"מ; בצד ימין 3 מגירות ו-5 תאי מדפים (34 ס"מ).' },
+          { t: 'שידת מדפים ומגירות (עומק 35 ס"מ)', p: 'ליד הארון: ארון ביניים 103×110 ס"מ (2 דלתות), ובהמשך שידה נמוכה 125×42 ס"מ (3 מגירות) מתחת לחלון.' }
+        ],
+        build: (p, opt, open) => {
+          const boxes = [];
+          const add = (x1, y1, z1, x2, y2, z2, color, stroke = 'rgba(0,0,0,0.22)') =>
+            boxes.push({ x1, y1, z1, x2, y2, z2, color, stroke });
+          const x0 = -229, zB = -31, zF = 31;
+          // Low console under window (125 wide x 42 high, depth 35)
+          const cX1 = x0, cX2 = x0 + 125, cZF = zB + 35;
+          add(cX1 + 1, 0, zB + 2, cX2 - 1, 5, cZF - 2, p.plinth);
+          add(cX1, 5, zB, cX2, 42, cZF - 2, p.doorSide);
+          for (let i = 0; i < 3; i++) {
+            const dx1 = cX1 + i * 41.6 + 0.5, dx2 = dx1 + 40.6;
+            const pull = open && i === 1 ? 12 : 0;
+            add(dx1, 6, cZF - 2 + pull, dx2, 41, cZF + pull, p.drawer);
+            add((dx1 + dx2) / 2 - 7, 36, cZF + pull, (dx1 + dx2) / 2 + 7, 38.5, cZF + 0.5 + pull, p.handle);
+          }
+          // Mid cabinet (103 wide x 110 high, depth 35)
+          const mX1 = cX2, mX2 = mX1 + 103;
+          add(mX1 + 1, 0, zB + 2, mX2 - 1, 5, cZF - 2, p.plinth);
+          add(mX1, 5, zB, mX2, 110, cZF - 2, p.doorSide);
+          if (!open) {
+            add(mX1 + 0.5, 5.5, cZF - 2, mX1 + 51, 109.5, cZF, p.door);
+            add(mX1 + 52, 5.5, cZF - 2, mX2 - 0.5, 109.5, cZF, p.door);
+            add(mX1 + 44, 102, cZF, mX1 + 49, 105, cZF + 0.5, p.handle);
+            add(mX1 + 54, 102, cZF, mX1 + 59, 105, cZF + 0.5, p.handle);
+          } else {
+            add(mX1 + 2, 7, zB + 2, mX2 - 2, 108, zB + 4, p.interior);
+            add(mX1 + 2, 40, zB + 2, mX2 - 2, 42, cZF - 3, p.wood);
+            add(mX1 + 2, 74, zB + 2, mX2 - 2, 76, cZF - 3, p.wood);
+          }
+          // Sliding closet (230 wide x 240 high, depth 62)
+          const sX1 = mX2, sX2 = sX1 + 230, H = 240;
+          add(sX1 + 2, 0, zB + 2, sX2 - 2, 5, zF - 3, p.plinth);
+          add(sX1, 5, zB, sX2, H, zB + 2, p.doorSide);
+          add(sX1, 5, zB, sX1 + 2, H, zF - 2, p.doorSide);
+          add(sX2 - 2, 5, zB, sX2, H, zF - 2, p.doorSide);
+          add(sX1, H - 2, zB, sX2, H, zF - 2, p.doorSide);
+          add(sX1 + 114, 5, zB + 2, sX1 + 116, H - 2, zF - 5, p.doorSide);
+          if (!open) {
+            add(sX1 + 1, 5.5, zF - 4.5, sX1 + 115.5, H - 0.5, zF - 2.2, p.door);
+            add(sX1 + 114.5, 5.5, zF - 2.0, sX2 - 1, H - 0.5, zF, p.door);
+            add(sX1 + 110, 105, zF - 2.2, sX1 + 112.5, 135, zF - 1.6, p.handle);
+            add(sX1 + 117.5, 105, zF, sX1 + 120, 135, zF + 0.6, p.handle);
+          } else {
+            // Left bay (115): 4 drawers (25+20+20+20) + rod + top shelf (45)
+            const lYs = [[5, 30], [30, 50], [50, 70], [70, 90]];
+            lYs.forEach(([y1, y2]) => {
+              add(sX1 + 3, y1 + 0.5, zB + 6, sX1 + 113, y2 - 0.5, zF - 6, p.drawer);
+              add(sX1 + 50, y2 - 3.5, zF - 6, sX1 + 66, y2 - 1.5, zF - 5.2, p.handle);
+            });
+            add(sX1 + 3, 193, zB + 2, sX1 + 113, 195, zF - 6, p.wood);
+            add(sX1 + 3, 182, -2, sX1 + 113, 184.5, 1, p.rod);
+            // Right bay (115): 3 drawers (25+20+20) + 5 shelves (34 each)
+            const rYs = [[5, 30], [30, 50], [50, 70]];
+            rYs.forEach(([y1, y2]) => {
+              add(sX1 + 117, y1 + 0.5, zB + 6, sX2 - 3, y2 - 0.5, zF - 6, p.drawer);
+              add(sX1 + 165, y2 - 3.5, zF - 6, sX1 + 181, y2 - 1.5, zF - 5.2, p.handle);
+            });
+            [104, 138, 172, 206].forEach(sy => add(sX1 + 117, sy, zB + 2, sX2 - 3, sy + 2, zF - 6, p.wood));
+          }
+          return boxes;
+        }
+      },
+
+      grandchildren: {
+        nav: 'ארון חדר נכדים',
+        title: 'ארון חדר נכדים / משחקים — הדמיית תלת-ממד',
+        subtitle: 'רוחב 160 ס"מ (80+80) • גובה 275 ס"מ (5+40+20+20+40+150) • עומק 60 ס"מ',
+        hasOptions: false,
+        badgeA: 'ארון חדר משחקים (160×275 ס"מ)',
+        dims: { W: 160, H: 275, D: 60 },
+        notes: [
+          { t: 'חלוקה תחתונה ומרכזית (125 ס"מ)', p: 'צוקל 5 ס"מ, 3 מגירות רחבות בכל עמודה (40 ס"מ תחתונה לצעצועים גדולים + 20 + 20 ס"מ), ומעליהן תא פתוח בגובה 40 ס"מ.' },
+          { t: 'חלק עליון סגור (150 ס"מ)', p: '4 דלתות צרות (2 זוגות עם ידיות אנכיות), ובפנים 4 תאי מדפים בכל צד.' }
+        ],
+        build: (p, opt, open) => {
+          const boxes = [];
+          const add = (x1, y1, z1, x2, y2, z2, color, stroke = 'rgba(0,0,0,0.22)') =>
+            boxes.push({ x1, y1, z1, x2, y2, z2, color, stroke });
+          const W = 160, H = 275, D = 60, x0 = -W / 2, zB = -D / 2, zF = D / 2;
+          add(x0 + 2, 0, zB + 2, x0 + W - 2, 5, zF - 4, p.plinth);
+          add(x0, 5, zB, x0 + W, H, zB + 2, p.doorSide);
+          add(x0, 5, zB, x0 + 2, H, zF - 2, p.doorSide);
+          add(x0 + W - 2, 5, zB, x0 + W, H, zF - 2, p.doorSide);
+          add(x0, H - 2, zB, x0 + W, H, zF - 2, p.doorSide);
+          add(-1, 5, zB + 2, 1, H - 2, zF - 2, p.doorSide);
+          const dYs = [[5, 45], [45, 65], [65, 85]];
+          for (let col = 0; col < 2; col++) {
+            const bx1 = x0 + col * 80 + 1, bx2 = x0 + (col + 1) * 80 - 1;
+            dYs.forEach(([y1, y2], idx) => {
+              const pull = open && idx === 0 ? 15 : 0;
+              add(bx1, y1 + 0.5, zF - 2 + pull, bx2, y2 - 0.5, zF + pull, p.drawer);
+              add((bx1 + bx2) / 2 - 9, y2 - 3.5, zF + pull, (bx1 + bx2) / 2 + 9, y2 - 1.2, zF + 0.5 + pull, p.handle);
+            });
+            // Open niche 85..125 (40 cm)
+            add(bx1, 85, zB + 3, bx2, 125, zB + 5, p.woodDark);
+            add(bx1, 85, zB + 3, bx2, 87.5, zF, p.wood);
+            add(bx1, 122.5, zB + 3, bx2, 125, zF, p.wood);
+            add(bx1, 85, zB + 3, bx1 + 2, 125, zF, p.wood);
+            add(bx2 - 2, 85, zB + 3, bx2, 125, zF, p.wood);
+            // Upper doors 125..275 (150 cm)
+            if (!open) {
+              const mid = (bx1 + bx2) / 2;
+              add(bx1, 125.5, zF - 2, mid - 0.4, H - 0.5, zF, p.door);
+              add(mid + 0.4, 125.5, zF - 2, bx2, H - 0.5, zF, p.door);
+              add(mid - 4, 134, zF, mid - 2, 152, zF + 0.6, p.handle);
+              add(mid + 2, 134, zF, mid + 4, 152, zF + 0.6, p.handle);
+            } else {
+              add(bx1 + 1, 126, zB + 2, bx2 - 1, H - 2, zB + 4, p.interior);
+              [162, 200, 237].forEach(sy => add(bx1 + 1, sy, zB + 2, bx2 - 1, sy + 2, zF - 4, p.wood));
+            }
+          }
+          return boxes;
+        }
+      },
+
+      utility_balcony: {
+        nav: 'מרפסת שירות',
+        title: 'ארון מרפסת שירות — הדמיית תלת-ממד',
+        subtitle: 'רוחב 141 ס"מ (73+47+21) • גובה 275 ס"מ (185+60+30) • מכונה + מייבש + עגלת כביסה + דייסון',
+        hasOptions: false,
+        badgeA: 'ארון מרפסת שירות (141×275 ס"מ)',
+        dims: { W: 141, H: 275, D: 65 },
+        notes: [
+          { t: 'חלוקת עמודות (73 + 47 + 21 ס"מ)', p: 'משמאל: מגדל מכונת כביסה ומייבש (73×185). באמצע: עגלת כביסה נשלפת (65 ס"מ) ו-3 מדפים סגורים (36+36+41). מימין: נישה ייעודית לדייסון (21 ס"מ).' },
+          { t: 'אחסון עליון (60 + 30 ס"מ)', p: 'מעל המכשירים ארון סגור בגובה 60 ס"מ, ובחלק העליון ביותר מדף פתוח בגובה 30 ס"מ למזוודות.' }
+        ],
+        build: (p, opt, open) => {
+          const boxes = [];
+          const add = (x1, y1, z1, x2, y2, z2, color, stroke = 'rgba(0,0,0,0.22)') =>
+            boxes.push({ x1, y1, z1, x2, y2, z2, color, stroke });
+          const W = 141, H = 275, D = 65, x0 = -W / 2, zB = -D / 2, zF = D / 2;
+          // Outer shell
+          add(x0, 0, zB, x0 + W, H, zB + 2, p.doorSide);
+          add(x0, 0, zB, x0 + 2, H, zF, p.doorSide);
+          add(x0 + W - 2, 0, zB, x0 + W, H, zF, p.doorSide);
+          add(x0, H - 2, zB, x0 + W, H, zF, p.doorSide);
+          // Suitcase shelf at 245
+          add(x0 + 2, 243, zB + 2, x0 + W - 2, 245, zF, p.wood);
+          // Divider at 73 and 120
+          const x73 = x0 + 73, x120 = x0 + 120;
+          add(x73 - 1, 0, zB + 2, x73 + 1, 243, zF - 1, p.doorSide);
+          add(x120 - 1, 0, zB + 2, x120 + 1, 243, zF - 1, p.doorSide);
+          // Washer & Dryer in left bay (73 x 185)
+          add(x0 + 6, 2, zB + 5, x73 - 6, 86, zF - 3, [246, 246, 248]);
+          add(x0 + 20, 26, zF - 3, x73 - 20, 62, zF - 1.5, [70, 78, 88]);
+          add(x0 + 2, 87, zB + 2, x73 - 2, 90, zF - 1, p.wood);
+          add(x0 + 6, 90, zB + 5, x73 - 6, 174, zF - 3, [246, 246, 248]);
+          add(x0 + 20, 114, zF - 3, x73 - 20, 150, zF - 1.5, [70, 78, 88]);
+          // Middle bay (47): 7 plinth + 65 laundry cart + 113 shelves
+          add(x73 + 2, 0, zB + 2, x120 - 2, 7, zF - 3, p.plinth);
+          const cartPull = open ? 18 : 0;
+          add(x73 + 2, 7.5, zF - 2 + cartPull, x120 - 2, 72, zF + cartPull, p.drawer);
+          add(x73 + 18, 66, zF + cartPull, x120 - 18, 69, zF + 0.6 + cartPull, p.handle);
+          if (!open) {
+            add(x73 + 2, 73, zF - 2, x120 - 2, 185, zF, p.door);
+            add(x73 + 5, 86, zF, x73 + 7, 102, zF + 0.6, p.handle);
+          } else {
+            [108, 144].forEach(sy => add(x73 + 2, sy, zB + 2, x120 - 2, sy + 2, zF - 4, p.wood));
+          }
+          // Right bay (21): Dyson open slot + Dyson stick
+          add(x120 + 8, 12, zB + 15, x120 + 12, 130, zB + 19, [130, 135, 145]);
+          add(x120 + 5, 125, zB + 12, x120 + 15, 148, zB + 24, [180, 75, 70]);
+          // Upper 60cm cabinets (185..243)
+          add(x0 + 2, 183, zB + 2, x120 - 2, 185, zF - 1, p.doorSide);
+          if (!open) {
+            add(x0 + 2.5, 185.5, zF - 2, x0 + 36.5, 242.5, zF, p.door);
+            add(x0 + 37.5, 185.5, zF - 2, x73 - 1.5, 242.5, zF, p.door);
+            add(x73 + 1.5, 185.5, zF - 2, x120 - 1.5, 242.5, zF, p.door);
+          } else {
+            add(x0 + 3, 213, zB + 2, x73 - 2, 215, zF - 4, p.wood);
+            add(x73 + 2, 213, zB + 2, x120 - 2, 215, zF - 4, p.wood);
+          }
+          return boxes;
+        }
+      },
+
+      ofer_study: {
+        nav: 'חדר עבודה עופר',
+        title: 'חדר עבודה עופר: ארון קיר + שולחן פינתי — הדמיית תלת-ממד',
+        subtitle: 'רוחב 304 ס"מ (44×3 + 106 + 66) • גובה 275 ס"מ • עומק מדורג 43 / 60 ס"מ + שולחן פינתי',
+        hasOptions: false,
+        badgeA: 'ארון קיר 304×275 + שולחן עבודה פינתי',
+        dims: { W: 304, H: 275, D: 130 },
+        notes: [
+          { t: 'ארון קיר מדורג (304×275 ס"מ)', p: 'משמאל: 3 דלתות בעומק 43 ס"מ (44×3). במרכז: עמודה 106 ס"מ בעומק 60 עם 5 מגירות תחתונות ודלתות מעל. מימין: ארון פינתי 66 ס"מ עם תא פתוח מעל השולחן.' },
+          { t: 'שולחן עבודה ועגלת מגירות', p: 'משטח השולחן (גובה 75 ס"מ) נכנס לתוך הפינה (מעל ארון נסתר), ומתחתיו עגלת מגירות על גלגלים (45×50 ס"מ).' }
+        ],
+        build: (p, opt, open) => {
+          const boxes = [];
+          const add = (x1, y1, z1, x2, y2, z2, color, stroke = 'rgba(0,0,0,0.22)') =>
+            boxes.push({ x1, y1, z1, x2, y2, z2, color, stroke });
+          const x0 = -152, H = 275, zB = -45;
+          // Left 132 cm (44x3), depth 43
+          const z43 = zB + 43, z60 = zB + 60;
+          add(x0 + 1, 0, zB + 2, x0 + 132, 5, z43 - 3, p.plinth);
+          add(x0, 5, zB, x0 + 132, H, z43 - 2, p.doorSide);
+          for (let i = 0; i < 3; i++) {
+            const dx1 = x0 + i * 44 + 0.5, dx2 = dx1 + 43;
+            if (!open) {
+              add(dx1, 5.5, z43 - 2, dx2, 204.5, z43, p.door);
+              add(dx1, 205.5, z43 - 2, dx2, H - 0.5, z43, p.door);
+            } else {
+              [45, 85, 125, 165, 205, 240].forEach(sy => add(dx1 + 1, sy, zB + 2, dx2 - 1, sy + 2, z43 - 4, p.wood));
+            }
+          }
+          // Middle 106 cm, depth 60
+          const m1 = x0 + 132, m2 = m1 + 106;
+          add(m1 + 1, 0, zB + 2, m2 - 1, 5, z60 - 3, p.plinth);
+          add(m1, 5, zB, m2, H, z60 - 2, p.doorSide);
+          const pull = open ? 14 : 0;
+          // Bottom full drawer (5..28) + 2x2 drawers (28..75)
+          add(m1 + 0.6, 5.5, z60 - 2 + pull, m2 - 0.6, 27.5, z60 + pull, p.drawer);
+          for (let c = 0; c < 2; c++) {
+            const cx1 = m1 + c * 53 + 0.6, cx2 = cx1 + 51.8;
+            add(cx1, 28.5, z60 - 2, cx2, 51, z60, p.drawer);
+            add(cx1, 52, z60 - 2, cx2, 74.5, z60, p.drawer);
+          }
+          if (!open) {
+            add(m1 + 0.5, 75.5, z60 - 2, m1 + 52.5, 204.5, z60, p.door);
+            add(m1 + 53.5, 75.5, z60 - 2, m2 - 0.5, 204.5, z60, p.door);
+            add(m1 + 0.5, 205.5, z60 - 2, m1 + 52.5, H - 0.5, z60, p.door);
+            add(m1 + 53.5, 205.5, z60 - 2, m2 - 0.5, H - 0.5, z60, p.door);
+          } else {
+            [115, 155, 205, 240].forEach(sy => add(m1 + 2, sy, zB + 2, m2 - 2, sy + 2, z60 - 4, p.wood));
+          }
+          // Right 66 cm corner
+          const r1 = m2, r2 = r1 + 66;
+          add(r1, 5, zB, r2, 72, z60 - 2, p.doorSide); // hidden corner cabinet
+          add(r1, 72, zB, r2, 75, z60 + 85, p.wood); // L-shaped desk extending forward!
+          add(r2 - 3, 0, z60 + 80, r2, 72, z60 + 85, p.woodDark); // desk leg
+          // Rolling drawer cart (45x50) under desk
+          add(r1 + 10, 4, z60 + 25, r2 - 6, 54, z60 + 70, p.drawer);
+          // Open shelf 75..125 (depth 43)
+          add(r1, 75, zB, r2, 125, zB + 2, p.woodDark);
+          add(r1, 123, zB, r2, 125, z43, p.wood);
+          // Upper 80cm (depth 43) + top 70cm (depth 60)
+          add(r1, 125, zB, r2, 205, z43 - 2, p.doorSide);
+          if (!open) add(r1 + 0.5, 125.5, z43 - 2, r2 - 0.5, 204.5, z43, p.door);
+          add(r1, 205, zB, r2, H, z60 - 2, p.doorSide);
+          if (!open) add(r1 + 0.5, 205.5, z60 - 2, r2 - 0.5, H - 0.5, z60, p.door);
+          return boxes;
+        }
+      },
+
+      master_bath: {
+        nav: 'רחצה הורים (2 מראות)',
+        title: 'ארון כיור רחצה הורים — השוואת 2 אלטרנטיבות למראה',
+        subtitle: 'ארון כיור מרחף 180×90 (עומק 47) • משטח קוריאן + כיור שקוע • חלון מימין',
+        hasOptions: true,
+        optALabel: 'אפשרות א: קלפת מראה (90×50)',
+        optBLabel: 'אפשרות ב: ארון מראות (100×90)',
+        badgeA: 'אפשרות א: קלפת מראה אופקית 90×50 ס"מ',
+        badgeB: 'אפשרות ב: ארון מראות גבוה 100×90 (65+35)',
+        dims: { W: 180, H: 215, D: 50 },
+        notes: [
+          { t: 'אפשרות א — קלפת מראה (90×50 ס"מ)', p: 'מראה אופקית קלילה בגובה 50 ס"מ (30 ס"מ מעל המשטח). משאירה תחושת מרחב פתוחה ומתכתבת עם קו הארון.' },
+          { t: 'אפשרות ב — ארון מראות (100×90 ס"מ)', p: 'ארון אחסון סגור עם 2 דלתות מראה (65+35 ס"מ) בגובה 90 ס"מ. מוסיף משמעותית מקום לתמרוקים ותרופות בגובה העיניים.' }
+        ],
+        build: (p, opt, open) => {
+          const boxes = [];
+          const add = (x1, y1, z1, x2, y2, z2, color, stroke = 'rgba(0,0,0,0.22)') =>
+            boxes.push({ x1, y1, z1, x2, y2, z2, color, stroke });
+          const W = 180, D = 47, x0 = -W / 2, zB = -D / 2, zF = D / 2;
+          // Back wall & right window
+          add(x0 - 6, 0, zB - 3, x0 + W + 6, 215, zB, p.wall, 'rgba(0,0,0,0.08)');
+          add(x0 + 115, 110, zB, x0 + 170, 195, zB + 2, p.glass, 'rgba(0,0,0,0.25)');
+          // Floating vanity (y = 13..88) + 2cm Corian top (88..90)
+          add(x0, 13, zB, x0 + W, 88, zF - 2, p.doorSide);
+          add(x0 - 0.5, 88, zB, x0 + W + 0.5, 90, zF + 0.5, p.corian);
+          // Integrated sink basin on left
+          add(x0 + 20, 88.5, -14, x0 + 70, 90.3, 14, [222, 226, 230]);
+          add(x0 + 43, 90, -16, x0 + 47, 102, -12, p.metal);
+          // Drawers: 2 cols x 90 cm; heights 35 (13..48), 25 (48..73), 15 (73..88)
+          const dYs = [[13, 48], [48, 73], [73, 88]];
+          for (let col = 0; col < 2; col++) {
+            const dx1 = x0 + col * 90 + 0.6, dx2 = dx1 + 88.8;
+            dYs.forEach(([y1, y2], idx) => {
+              const pull = open && !(col === 0 && idx === 2) && idx === 1 ? 14 : 0;
+              add(dx1, y1 + 0.5, zF - 2 + pull, dx2, y2 - 0.5, zF + pull, p.drawer);
+              add((dx1 + dx2) / 2 - 12, y2 - 2.6, zF + pull, (dx1 + dx2) / 2 + 12, y2 - 1.0, zF + 0.4 + pull, p.handle);
+            });
+          }
+          // Mirror options at y = 120 (30 cm above 90)
+          if (opt === 'A') {
+            add(x0 + 5, 120, zB, x0 + 95, 170, zB + 14, p.doorSide);
+            if (!open) add(x0 + 5.5, 120.5, zB + 14, x0 + 94.5, 169.5, zB + 15.5, p.mirror);
+            else add(x0 + 7, 144, zB + 1, x0 + 93, 146, zB + 12, p.wood);
+          } else {
+            add(x0 + 5, 120, zB, x0 + 105, 210, zB + 16, p.doorSide);
+            if (!open) {
+              add(x0 + 5.5, 120.5, zB + 16, x0 + 69.5, 209.5, zB + 17.5, p.mirror);
+              add(x0 + 70.5, 120.5, zB + 16, x0 + 104.5, 209.5, zB + 17.5, p.mirror);
+            } else {
+              [148, 178].forEach(sy => add(x0 + 7, sy, zB + 1, x0 + 103, sy + 2, zB + 14, p.wood));
+            }
+          }
+          return boxes;
+        }
+      },
+
+      general_bath: {
+        nav: 'רחצה כללי',
+        title: 'ארון כיור רחצה כללי — הדמיית תלת-ממד',
+        subtitle: 'רוחב 120 ס"מ (45+75) • גובה 90 ס"מ • עומק 47 ס"מ • קלפת מראה 100×50 ס"מ',
+        hasOptions: false,
+        badgeA: 'ארון כיור רחצה כללי (120×90) + קלפת מראה',
+        dims: { W: 120, H: 200, D: 47 },
+        notes: [
+          { t: 'ארון כיור מרחף (120×90 ס"מ)', p: 'חלוקה של 45 ס"מ משמאל (3 מגירות) ו-75 ס"מ מימין מתחת לכיור השקוע (חזית דמי עליונה + 2 מגירות).' },
+          { t: 'קלפת מראה (100×50 ס"מ)', p: 'מותקנת 30 ס"מ מעל משטח הקוריאן, עם ידיות אינטגרליות.' }
+        ],
+        build: (p, opt, open) => {
+          const boxes = [];
+          const add = (x1, y1, z1, x2, y2, z2, color, stroke = 'rgba(0,0,0,0.22)') =>
+            boxes.push({ x1, y1, z1, x2, y2, z2, color, stroke });
+          const W = 120, D = 47, x0 = -W / 2, zB = -D / 2, zF = D / 2;
+          add(x0 - 5, 0, zB - 3, x0 + W + 5, 195, zB, p.wall, 'rgba(0,0,0,0.08)');
+          add(x0, 13, zB, x0 + W, 88, zF - 2, p.doorSide);
+          add(x0 - 0.5, 88, zB, x0 + W + 0.5, 90, zF + 0.5, p.corian);
+          add(x0 + 55, 88.5, -14, x0 + 105, 90.3, 14, [222, 226, 230]);
+          add(x0 + 78, 90, -16, x0 + 82, 102, -12, p.metal);
+          const cols = [[0, 45], [45, 120]];
+          const dYs = [[13, 48], [48, 73], [73, 88]];
+          cols.forEach(([c1, c2], ci) => {
+            dYs.forEach(([y1, y2], idx) => {
+              const pull = open && ci === 0 && idx === 1 ? 14 : 0;
+              add(x0 + c1 + 0.6, y1 + 0.5, zF - 2 + pull, x0 + c2 - 0.6, y2 - 0.5, zF + pull, p.drawer);
+              const mid = x0 + (c1 + c2) / 2;
+              add(mid - 9, y2 - 2.6, zF + pull, mid + 9, y2 - 1.0, zF + 0.4 + pull, p.handle);
+            });
+          });
+          add(x0 + 10, 120, zB, x0 + 110, 170, zB + 14, p.doorSide);
+          if (!open) add(x0 + 10.5, 120.5, zB + 14, x0 + 109.5, 169.5, zB + 15.5, p.mirror);
+          else add(x0 + 12, 144, zB + 1, x0 + 108, 146, zB + 12, p.wood);
+          return boxes;
+        }
+      },
+
+      niagara_bath: {
+        nav: 'ארון מעל ניאגרה',
+        title: 'ארון מעל ניאגרה סמויה (רחצה הורים) — הדמיית תלת-ממד',
+        subtitle: 'רוחב 113 ס"מ • גובה ארון 90 ס"מ מעל קו עיבוי הניאגרה • 3 דלתות',
+        hasOptions: false,
+        badgeA: 'ארון מעל ניאגרה סמויה (113×90 ס"מ)',
+        dims: { W: 113, H: 230, D: 35 },
+        notes: [
+          { t: 'התקנה בקו אחיד עם הניאגרה', p: 'ארון בעומק אחיד עם עיבוי הגבס של הניאגרה הסמויה, בגובה 90 ס"מ עד קו האריחים.' },
+          { t: 'חלוקה פנימית', p: '3 דלתות חלקות ללא ידיות בולטות, עם 2 מדפים פנימיים לאחסון מגבות ונייר טואלט.' }
+        ],
+        build: (p, opt, open) => {
+          const boxes = [];
+          const add = (x1, y1, z1, x2, y2, z2, color, stroke = 'rgba(0,0,0,0.22)') =>
+            boxes.push({ x1, y1, z1, x2, y2, z2, color, stroke });
+          const W = 113, x0 = -W / 2, zB = -18, zF = 12;
+          // Cistern wall (0..120)
+          add(x0, 0, zB, x0 + W, 120, zF, p.wall);
+          // Toilet bowl
+          add(-18, 16, zF, 18, 42, zF + 48, [248, 248, 250]);
+          // Cabinet (120..210)
+          add(x0, 120, zB, x0 + W, 210, zF - 2, p.doorSide);
+          if (!open) {
+            const cw = W / 3;
+            for (let i = 0; i < 3; i++) {
+              add(x0 + i * cw + 0.5, 120.5, zF - 2, x0 + (i + 1) * cw - 0.5, 209.5, zF, p.door);
+            }
+          } else {
+            add(x0 + 2, 148, zB + 2, x0 + W - 2, 150, zF - 3, p.wood);
+            add(x0 + 2, 178, zB + 2, x0 + W - 2, 180, zF - 3, p.wood);
+          }
+          return boxes;
+        }
+      },
+
+      entry_niches: {
+        nav: 'נישות בכניסה',
+        title: 'נישות בכניסה לבית — נישת תמונה + ארונית מול שירותי אורחים',
+        subtitle: 'נישת תמונה 126×235 (פתח 96×125) • נישת ארונית 44×40×235',
+        hasOptions: false,
+        badgeA: 'נישת תמונה (126×235) + ארונית (44×235)',
+        dims: { W: 210, H: 235, D: 45 },
+        notes: [
+          { t: 'נישה דקורטיבית לתמונה (126×235 ס"מ)', p: 'קיר גבס ברוחב 126 ס"מ עם נישה שקועה 96×125 ס"מ (גובה 80 מהרצפה, 30 מהתקרה, עומק 10 ס"מ) ו-2 ספוטים עליונים.' },
+          { t: 'נישה לארונית מול שירותי אורחים (44×40 ס"מ)', p: 'ארונית צרה וגבוהה עם 3 מגירות תחתונות, תא סגור באמצע ונישה פתוחה מעל.' }
+        ],
+        build: (p, opt, open) => {
+          const boxes = [];
+          const add = (x1, y1, z1, x2, y2, z2, color, stroke = 'rgba(0,0,0,0.22)', isGlow = false) =>
+            boxes.push({ x1, y1, z1, x2, y2, z2, color, stroke, isGlow });
+          // Left: Picture niche wall (-105 .. 21), width 126, height 235, depth 20
+          const px1 = -105, px2 = 21, zB = -20, zF = 15;
+          add(px1, 0, zB, px2, 80, zF, p.wall);
+          add(px1, 205, zB, px2, 235, zF, p.wall);
+          add(px1, 80, zB, px1 + 15, 205, zF, p.wall);
+          add(px2 - 15, 80, zB, px2, 205, zF, p.wall);
+          add(px1 + 15, 80, zB, px2 - 15, 205, zF - 10, p.doorSide); // recessed back
+          // Framed artwork inside niche
+          add(px1 + 28, 96, zF - 10, px2 - 28, 188, zF - 7, p.woodDark);
+          add(px1 + 33, 101, zF - 7, px2 - 33, 183, zF - 6, [246, 242, 234]);
+          // 2 spotlights
+          add(px1 + 38, 202, zF - 7, px1 + 46, 204.5, zF - 3, [255, 240, 190], 'rgba(0,0,0,0.2)', true);
+          add(px2 - 46, 202, zF - 7, px2 - 38, 204.5, zF - 3, [255, 240, 190], 'rgba(0,0,0,0.2)', true);
+
+          // Right: Narrow cabinet niche (50 .. 104), width 54 outer, 44 inner, depth 40
+          const nx1 = 50, nx2 = 104, nzB = -20, nzF = 20;
+          add(nx1, 0, nzB, nx1 + 5, 235, nzF, p.wall);
+          add(nx2 - 5, 0, nzB, nx2, 235, nzF, p.wall);
+          add(nx1, 222, nzB, nx2, 235, nzF, p.wall);
+          add(nx1 + 5, 0, nzB, nx2 - 5, 222, nzB + 2, p.doorSide);
+          // 3 drawers (5..75)
+          const pull = open ? 12 : 0;
+          [[5, 28], [28, 51], [51, 74]].forEach(([y1, y2], idx) => {
+            const dz = idx === 2 ? pull : 0;
+            add(nx1 + 5.5, y1, nzF - 2 + dz, nx2 - 5.5, y2 - 0.8, nzF + dz, p.drawer);
+            add((nx1 + nx2) / 2 - 7, y2 - 3, nzF + dz, (nx1 + nx2) / 2 + 7, y2 - 1.2, nzF + 0.5 + dz, p.handle);
+          });
+          // Middle door (75..135)
+          if (!open) add(nx1 + 5.5, 75, nzF - 2, nx2 - 5.5, 135, nzF, p.door);
+          else add(nx1 + 6, 105, nzB + 2, nx2 - 6, 107, nzF - 3, p.wood);
+          // Upper open display niche (135..222)
+          add(nx1 + 5.5, 135, nzB + 2, nx2 - 5.5, 137.5, nzF, p.wood);
+          return boxes;
+        }
+      },
+
+      guest_toilet: {
+        nav: 'שירותי אורחים',
+        title: 'שירותי אורחים: ארון מעל ניאגרה + מדפי עץ וכיור מונח',
+        subtitle: 'ארון 3 דלתות מעל הניאגרה • 2 מדפי עץ צפים • כיור מונח',
+        hasOptions: false,
+        badgeA: 'שירותי אורחים — ארון ניאגרה ומדפי עץ',
+        dims: { W: 115, H: 230, D: 120 },
+        notes: [
+          { t: 'קיר אחורי: ארון מעל ניאגרה סמויה', p: 'ארון 3 דלתות בגובה מלא בקו אחיד עם עיבוי הניאגרה.' },
+          { t: 'קיר צד: 2 מדפי עץ + כיור מונח', p: 'מדף עץ עליון לכיור מונח ומדף עץ תחתון למגבות ונוי.' }
+        ],
+        build: (p, opt, open) => {
+          const boxes = [];
+          const add = (x1, y1, z1, x2, y2, z2, color, stroke = 'rgba(0,0,0,0.22)') =>
+            boxes.push({ x1, y1, z1, x2, y2, z2, color, stroke });
+          const W = 100, x0 = -50, zB = -50;
+          // Back cistern & cabinet
+          add(x0, 0, zB, x0 + W, 115, zB + 22, p.wall);
+          add(-17, 16, zB + 22, 17, 42, zB + 68, [248, 248, 250]);
+          add(x0, 145, zB, x0 + W, 225, zB + 20, p.doorSide);
+          if (!open) {
+            for (let i = 0; i < 3; i++) {
+              add(x0 + i * 33.3 + 0.5, 145.5, zB + 20, x0 + (i + 1) * 33.3 - 0.5, 224.5, zB + 22, p.door);
+            }
+          } else {
+            add(x0 + 2, 184, zB + 2, x0 + W - 2, 186, zB + 18, p.wood);
+          }
+          // Right side wall with 2 oak shelves + vessel sink
+          add(x0 + W, 0, zB, x0 + W + 4, 225, zB + 115, p.wall, 'rgba(0,0,0,0.08)');
+          add(x0 + W - 32, 78, zB + 30, x0 + W, 83, zB + 110, p.wood);
+          add(x0 + W - 32, 46, zB + 30, x0 + W, 51, zB + 110, p.wood);
+          // Vessel sink on upper shelf
+          add(x0 + W - 28, 83, zB + 65, x0 + W - 4, 96, zB + 100, [250, 250, 252]);
+          return boxes;
+        }
       }
     };
 
     const urlParams = new URLSearchParams(window.location.search);
     let state = {
+      item: ITEMS[urlParams.get('item')] ? urlParams.get('item') : 'entry_closet',
       mode: urlParams.get('mode') || 'A',
       yaw: -0.32,
       pitch: 0.12,
@@ -156,114 +735,44 @@
       palette: 'cashmere'
     };
 
+    const navEl = document.getElementById('catalog-nav');
     const canvasMain = document.getElementById('canvas-main');
     const canvasSecond = document.getElementById('canvas-second');
     const cardSecond = document.getElementById('card-second');
     const viewportGrid = document.getElementById('viewport-grid');
     const labelMain = document.getElementById('label-main');
+    const labelSecond = document.getElementById('label-second');
+
+    // Build nav pills
+    Object.entries(ITEMS).forEach(([key, cfg]) => {
+      const btn = document.createElement('button');
+      btn.className = 'nav-pill';
+      btn.dataset.item = key;
+      btn.textContent = cfg.nav;
+      btn.onclick = () => {
+        state.item = key;
+        if (!cfg.hasOptions) state.mode = 'A';
+        updateUI();
+      };
+      navEl.appendChild(btn);
+    });
 
     function shade(rgb, factor) {
       return `rgb(${Math.min(255, Math.max(0, Math.round(rgb[0] * factor)))}, ${Math.min(255, Math.max(0, Math.round(rgb[1] * factor)))}, ${Math.min(255, Math.max(0, Math.round(rgb[2] * factor)))})`;
     }
 
-    function buildClosetBoxes(option) {
-      const p = PALETTES[state.palette];
-      const boxes = [];
-      const addBox = (x1, y1, z1, x2, y2, z2, color, stroke = 'rgba(0,0,0,0.22)', isGlow = false) => {
-        boxes.push({ x1, y1, z1, x2, y2, z2, color, stroke, isGlow });
-      };
-
-      const W = 202, H = 235, D = 60;
-      const x0 = -W / 2, zBack = -D / 2, zFront = D / 2;
-
-      // Plinth
-      addBox(x0 + 2, 0, zBack + 2, x0 + W - 2, 5, zFront - 4, p.plinth);
-
-      // Hollow carcass shell
-      addBox(x0, 5, zBack, x0 + W, H, zBack + 2, p.doorSide);
-      addBox(x0, 5, zBack, x0 + 2, H, zFront - 2, p.doorSide);
-      addBox(x0 + W - 2, 5, zBack, x0 + W, H, zFront - 2, p.doorSide);
-      addBox(x0, H - 2, zBack, x0 + W, H, zFront - 2, p.doorSide);
-      addBox(x0, 5, zBack, x0 + W, 7, zFront - 2, p.doorSide);
-
-      // 6 bottom external drawers
-      const drawerYs = [[5, 30], [30, 50], [50, 70]];
-      const pullOut = state.openDoors ? 14 : 0;
-      for (let col = 0; col < 2; col++) {
-        const dx1 = x0 + col * 101 + 0.6;
-        const dx2 = x0 + (col + 1) * 101 - 0.6;
-        drawerYs.forEach(([y1, y2], idx) => {
-          const dz = idx === 2 ? pullOut : 0;
-          addBox(dx1, y1 + 0.5, zFront - 2 + dz, dx2, y2 - 0.5, zFront + dz, p.drawer);
-          const hx1 = (dx1 + dx2) / 2 - 11, hx2 = (dx1 + dx2) / 2 + 11;
-          addBox(hx1, y2 - 3.5, zFront - 0.2 + dz, hx2, y2 - 1.0, zFront + 0.3 + dz, p.handle, 'rgba(0,0,0,0.35)');
-        });
-      }
-
-      // 4 upper columns
-      const colW = 50.5;
-      for (let c = 0; c < 4; c++) {
-        const cx1 = x0 + c * colW, cx2 = cx1 + colW;
-        const isNiche = (option === 'A' && (c === 1 || c === 2)) || (option === 'B' && c === 2);
-
-        if (isNiche) {
-          addBox(cx1 + 1.5, 70, zBack + 4, cx2 - 1.5, 140, zBack + 6, p.woodDark, 'rgba(0,0,0,0.15)');
-          addBox(cx1 + 0.5, 70, zBack + 4, cx2 - 0.5, 72.5, zFront, p.wood);
-          addBox(cx1 + 0.5, 137.5, zBack + 4, cx2 - 0.5, 140, zFront, p.wood);
-          addBox(cx1 + 0.3, 70, zBack + 4, cx1 + 2.3, 140, zFront, p.wood);
-          addBox(cx2 - 2.3, 70, zBack + 4, cx2 - 0.3, 140, zFront, p.wood);
-          addBox(cx1 + 4, 136.5, zFront - 8, cx2 - 4, 137.4, zFront - 5, [255, 240, 195], 'rgba(255,220,140,0.6)', true);
-
-          if (c === 2) {
-            addBox(cx1 + 14, 72.5, 0, cx1 + 32, 78, 16, [238, 234, 228], 'rgba(0,0,0,0.2)');
-          } else {
-            addBox(cx1 + 8, 72.5, -4, cx1 + 26, 77, 14, [112, 130, 122], 'rgba(0,0,0,0.2)');
-            addBox(cx1 + 31, 72.5, -2, cx1 + 40, 90, 7, [215, 198, 180], 'rgba(0,0,0,0.2)');
-          }
-
-          if (!state.openDoors) {
-            addBox(cx1 + 0.5, 140.5, zFront - 2, cx2 - 0.5, H - 0.5, zFront, p.door);
-          } else {
-            addBox(cx1 + 1, 140, zBack + 2, cx2 - 1, H - 1, zBack + 4, p.interior);
-            addBox(cx1 + 1, 170, zBack + 2, cx2 - 1, 172, zFront - 4, p.wood);
-            addBox(cx1 + 1, 202, zBack + 2, cx2 - 1, 204, zFront - 4, p.wood);
-          }
-        } else {
-          if (!state.openDoors) {
-            addBox(cx1 + 0.5, 70.5, zFront - 2, cx2 - 0.5, H - 0.5, zFront, p.door);
-          } else {
-            addBox(cx1 + 1, 70, zBack + 2, cx2 - 1, H - 1, zBack + 4, p.interior);
-            if (c === 0 || c === 3) {
-              addBox(cx1 + 3, 72, zBack + 8, cx2 - 3, 89, zFront - 4, p.wood);
-              addBox(cx1 + 3, 91, zBack + 8, cx2 - 3, 108, zFront - 4, p.wood);
-              addBox(cx1 + 1, 140, zBack + 2, cx2 - 1, 142, zFront - 4, p.wood);
-            } else {
-              addBox(cx1 + 1, 105, zBack + 2, cx2 - 1, 107, zFront - 4, p.wood);
-              addBox(cx1 + 1, 140, zBack + 2, cx2 - 1, 142, zFront - 4, p.wood);
-            }
-            if (c === 0 || c === 1) {
-              addBox(cx1 + 2, 222, -2, cx2 - 2, 224.5, 1, p.rod);
-            } else {
-              addBox(cx1 + 1, 170, zBack + 2, cx2 - 1, 172, zFront - 4, p.wood);
-              addBox(cx1 + 1, 202, zBack + 2, cx2 - 1, 204, zFront - 4, p.wood);
-            }
-          }
-        }
-      }
-      return boxes;
-    }
-
-    function project(x, y, z, cx, cy, scale, yaw, pitch) {
-      const yc = y - 117.5;
+    function project(x, y, z, cx, cy, yCenter, scale, yaw, pitch) {
+      const yc = y - yCenter;
       const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
       const x1 = x * cosY - z * sinY, z1 = x * sinY + z * cosY;
       const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
       const y2 = yc * cosP - z1 * sinP, z2 = yc * sinP + z1 * cosP;
-      const dist = 560, f = dist / (dist - z2);
+      const dist = 680, f = dist / (dist - z2);
       return { sx: cx + x1 * scale * f, sy: cy - y2 * scale * f, depth: z2 };
     }
 
     function renderCanvas(canvas, option) {
+      const cfg = ITEMS[state.item];
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       canvas.width = Math.max(1, Math.round(rect.width * dpr));
@@ -278,23 +787,27 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      const cx = W / 2, cy = H / 2 + 4;
-      const scale = Math.min(W / 325, H / 315);
+      const d = cfg.dims;
+      const cx = W / 2, cy = H / 2 + 8;
+      const yCenter = d.H / 2;
+      const scale = Math.min(W / (d.W * 1.48 + 45), H / (d.H * 1.32 + 40));
 
+      // Floor shadow
+      const fw = d.W / 2 + 18, fd = d.D / 2 + 18;
       const fl = [
-        project(-118, 0, -42, cx, cy, scale, state.yaw, state.pitch),
-        project(118, 0, -42, cx, cy, scale, state.yaw, state.pitch),
-        project(118, 0, 46, cx, cy, scale, state.yaw, state.pitch),
-        project(-118, 0, 46, cx, cy, scale, state.yaw, state.pitch)
+        project(-fw, 0, -fd, cx, cy, yCenter, scale, state.yaw, state.pitch),
+        project(fw, 0, -fd, cx, cy, yCenter, scale, state.yaw, state.pitch),
+        project(fw, 0, fd, cx, cy, yCenter, scale, state.yaw, state.pitch),
+        project(-fw, 0, fd, cx, cy, yCenter, scale, state.yaw, state.pitch)
       ];
       ctx.beginPath();
       ctx.moveTo(fl[0].sx, fl[0].sy);
-      fl.slice(1).forEach(p => ctx.lineTo(p.sx, p.sy));
+      fl.slice(1).forEach(pt => ctx.lineTo(pt.sx, pt.sy));
       ctx.closePath();
-      ctx.fillStyle = 'rgba(0,0,0,0.07)';
+      ctx.fillStyle = 'rgba(0,0,0,0.06)';
       ctx.fill();
 
-      const boxes = buildClosetBoxes(option);
+      const boxes = cfg.build(PALETTES[state.palette], option, state.openDoors);
       const faces = [];
       const faceDefs = [
         { idx: [4, 5, 6, 7], light: 1.00 },
@@ -309,14 +822,14 @@
         const verts = [
           [b.x1, b.y1, b.z1], [b.x2, b.y1, b.z1], [b.x2, b.y2, b.z1], [b.x1, b.y2, b.z1],
           [b.x1, b.y1, b.z2], [b.x2, b.y1, b.z2], [b.x2, b.y2, b.z2], [b.x1, b.y2, b.z2]
-        ].map(([x, y, z]) => project(x, y, z, cx, cy, scale, state.yaw, state.pitch));
+        ].map(([x, y, z]) => project(x, y, z, cx, cy, yCenter, scale, state.yaw, state.pitch));
 
         for (const fd of faceDefs) {
           const pts = fd.idx.map(i => verts[i]);
           const ax = pts[1].sx - pts[0].sx, ay = pts[1].sy - pts[0].sy;
           const bx = pts[2].sx - pts[0].sx, by = pts[2].sy - pts[0].sy;
           if (ax * by - ay * bx > 0) continue;
-          const avgDepth = pts.reduce((s, p) => s + p.depth, 0) / 4;
+          const avgDepth = pts.reduce((s, pt) => s + pt.depth, 0) / 4;
           faces.push({
             pts, depth: avgDepth,
             fill: b.isGlow ? `rgb(${b.color.join(',')})` : shade(b.color, fd.light),
@@ -347,56 +860,83 @@
         ctx.font = '12px sans-serif';
         ctx.textAlign = 'center';
 
-        const wL = project(-101, -12, 30, cx, cy, scale, state.yaw, state.pitch);
-        const wR = project(101, -12, 30, cx, cy, scale, state.yaw, state.pitch);
+        const wL = project(-d.W / 2, -12, d.D / 2, cx, cy, yCenter, scale, state.yaw, state.pitch);
+        const wR = project(d.W / 2, -12, d.D / 2, cx, cy, yCenter, scale, state.yaw, state.pitch);
         ctx.beginPath(); ctx.moveTo(wL.sx, wL.sy); ctx.lineTo(wR.sx, wR.sy); ctx.stroke();
-        ctx.fillText('202 ס"מ', (wL.sx + wR.sx) / 2, (wL.sy + wR.sy) / 2 + 15);
+        ctx.fillText(`${d.W} ס"מ`, (wL.sx + wR.sx) / 2, (wL.sy + wR.sy) / 2 + 15);
 
-        const hB = project(116, 0, 30, cx, cy, scale, state.yaw, state.pitch);
-        const hT = project(116, 235, 30, cx, cy, scale, state.yaw, state.pitch);
+        const hB = project(d.W / 2 + 14, 0, d.D / 2, cx, cy, yCenter, scale, state.yaw, state.pitch);
+        const hT = project(d.W / 2 + 14, d.H, d.D / 2, cx, cy, yCenter, scale, state.yaw, state.pitch);
         ctx.beginPath(); ctx.moveTo(hB.sx, hB.sy); ctx.lineTo(hT.sx, hT.sy); ctx.stroke();
-        ctx.fillText('235 ס"מ', (hB.sx + hT.sx) / 2 + 24, (hB.sy + hT.sy) / 2);
-
-        const nP = option === 'A'
-          ? project(0, 105, 34, cx, cy, scale, state.yaw, state.pitch)
-          : project(25.25, 105, 34, cx, cy, scale, state.yaw, state.pitch);
-        ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.fillText(option === 'A' ? 'פתח 101×70' : 'פתח 50.5×70', nP.sx, nP.sy - 18);
+        ctx.fillText(`${d.H} ס"מ`, (hB.sx + hT.sx) / 2 + 24, (hB.sy + hT.sy) / 2);
       }
     }
 
     function drawAll() {
-      if (state.mode === 'compare') {
+      const cfg = ITEMS[state.item];
+      if (cfg.hasOptions && state.mode === 'compare') {
         renderCanvas(canvasMain, 'A');
         renderCanvas(canvasSecond, 'B');
       } else {
-        renderCanvas(canvasMain, state.mode);
+        renderCanvas(canvasMain, cfg.hasOptions ? state.mode : 'A');
       }
     }
 
-    function updateButtons() {
-      document.getElementById('btn-opt-a').className = state.mode === 'A' ? 'active' : '';
-      document.getElementById('btn-opt-b').className = state.mode === 'B' ? 'active' : '';
-      document.getElementById('btn-compare').className = state.mode === 'compare' ? 'active' : '';
+    function updateUI() {
+      const cfg = ITEMS[state.item];
+      document.querySelectorAll('.nav-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.item === state.item);
+      });
+      document.getElementById('item-title').textContent = cfg.title;
+      document.getElementById('item-subtitle').textContent = cfg.subtitle;
 
-      if (state.mode === 'compare') {
+      const optGroup = document.getElementById('option-buttons');
+      if (cfg.hasOptions) {
+        optGroup.classList.remove('hidden');
+        document.getElementById('btn-opt-a').textContent = cfg.optALabel;
+        document.getElementById('btn-opt-b').textContent = cfg.optBLabel;
+        document.getElementById('btn-opt-a').className = state.mode === 'A' ? 'active' : '';
+        document.getElementById('btn-opt-b').className = state.mode === 'B' ? 'active' : '';
+        document.getElementById('btn-compare').className = state.mode === 'compare' ? 'active' : '';
+      } else {
+        optGroup.classList.add('hidden');
+      }
+
+      if (cfg.hasOptions && state.mode === 'compare') {
         viewportGrid.className = 'grid compare';
         cardSecond.classList.remove('hidden');
-        labelMain.textContent = 'אפשרות א: פתח כפול באמצע (101×70 ס"מ)';
+        labelMain.textContent = cfg.badgeA;
+        labelSecond.textContent = cfg.badgeB;
       } else {
         viewportGrid.className = 'grid';
         cardSecond.classList.add('hidden');
-        labelMain.textContent = state.mode === 'A'
-          ? 'אפשרות א: פתח כפול באמצע (101×70 ס"מ)'
-          : 'אפשרות ב: פתח רק בימין האמצע (50.5×70 ס"מ)';
+        labelMain.textContent = (cfg.hasOptions && state.mode === 'B') ? cfg.badgeB : cfg.badgeA;
       }
+
+      const notesEl = document.getElementById('notes-container');
+      notesEl.innerHTML = cfg.notes.map(n =>
+        `<div class="note-box"><strong>${n.t}</strong><p>${n.p}</p></div>`
+      ).join('');
+
+      const u = new URL(window.location);
+      u.searchParams.set('item', state.item);
+      if (cfg.hasOptions) u.searchParams.set('mode', state.mode);
+      else u.searchParams.delete('mode');
+      window.history.replaceState({}, '', u);
+
       drawAll();
     }
 
-    document.getElementById('btn-opt-a').onclick = () => { state.mode = 'A'; updateButtons(); };
-    document.getElementById('btn-opt-b').onclick = () => { state.mode = 'B'; updateButtons(); };
-    document.getElementById('btn-compare').onclick = () => { state.mode = 'compare'; updateButtons(); };
+    document.getElementById('btn-opt-a').onclick = () => { state.mode = 'A'; updateUI(); };
+    document.getElementById('btn-opt-b').onclick = () => { state.mode = 'B'; updateUI(); };
+    document.getElementById('btn-compare').onclick = () => { state.mode = 'compare'; updateUI(); };
+
+    document.getElementById('btn-copy-link').onclick = () => {
+      navigator.clipboard?.writeText(window.location.href);
+      const b = document.getElementById('btn-copy-link');
+      b.textContent = 'הקישור הועתק';
+      setTimeout(() => { b.textContent = 'העתק קישור לפריט'; }, 1600);
+    };
 
     document.querySelectorAll('.angle-btn').forEach(btn => {
       btn.onclick = () => {
@@ -432,7 +972,7 @@
     attachDrag(canvasSecond);
 
     window.addEventListener('resize', drawAll);
-    updateButtons();
+    updateUI();
   </script>
 </body>
 </html>
