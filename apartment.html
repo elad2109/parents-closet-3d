@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>סיור תלת-ממד בדירה — השוואת תוכנית חדשה מול קבלן</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #0f172a; color: #f8fafc; }
+    #canvas-wrap { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .top-bar {
+      position: fixed; top: 10px; right: 10px; left: 10px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 8px 12px;
+    }
+    .title-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .title-area h1 { font-size: 15px; font-weight: 700; }
+    .back-link {
+      font-size: 12px; color: #93c5fd; text-decoration: none;
+      border: 1px solid rgba(147,197,253,0.35); border-radius: 7px; padding: 4px 8px;
+    }
+    .back-link:hover { background: rgba(147,197,253,0.15); }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    button {
+      font-family: inherit; font-size: 12.5px; border-radius: 8px;
+      padding: 6px 10px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(30,41,59,0.9); color: #e2e8f0; cursor: pointer; transition: all 0.15s;
+    }
+    button:hover { background: rgba(51,65,85,0.95); }
+    button.active { background: #2563eb; border-color: #3b82f6; color: #fff; font-weight: 600; }
+    button.diff-active { background: #d97706; border-color: #f59e0b; color: #fff; font-weight: 600; }
+
+    .rooms-bar {
+      position: fixed; bottom: 12px; right: 12px; left: 12px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+      background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 8px 10px;
+    }
+    .rooms-label { font-size: 11.5px; color: #94a3b8; font-weight: 600; margin-left: 4px; }
+
+    .legend {
+      position: fixed; top: 72px; right: 12px; z-index: 15;
+      background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 10px;
+      padding: 8px 11px; font-size: 11.5px; line-height: 1.5; max-width: 260px;
+    }
+    .legend-row { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+
+    .dpad {
+      position: fixed; bottom: 72px; left: 14px; z-index: 20;
+      display: grid; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(3, 42px); gap: 4px;
+    }
+    .dpad button {
+      padding: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      background: rgba(15,23,42,0.82); border-radius: 10px; user-select: none; -webkit-user-select: none;
+    }
+    .dpad .empty { visibility: hidden; }
+
+    .hint {
+      position: fixed; bottom: 72px; right: 14px; z-index: 15;
+      background: rgba(15,23,42,0.75); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px; padding: 6px 10px; font-size: 11px; color: #cbd5e1;
+    }
+    @media (max-width: 680px) {
+      .legend { display: none; }
+      .hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div class="top-bar">
+    <div class="title-area">
+      <a class="back-link" href="./index.html">← לקטלוג הרהיטים</a>
+      <h1>סיור תלת-ממד בדירה (חדש מול קבלן)</h1>
+    </div>
+    <div class="btn-group">
+      <button id="btn-plan-new" class="active">תוכנית חדשה (4 חד')</button>
+      <button id="btn-plan-old">תוכנית קבלן (5 חד')</button>
+      <button id="btn-plan-diff">הדגשת שינויים</button>
+    </div>
+    <div class="btn-group">
+      <button id="btn-view-walk" class="active">הליכה בדירה</button>
+      <button id="btn-view-doll">מבט על 3D</button>
+    </div>
+  </div>
+
+  <div class="legend" id="legend-box">
+    <div style="font-weight:700;margin-bottom:3px;">מה השתנה בין התוכניות:</div>
+    <div class="legend-row"><span class="dot" style="background:#ef4444;"></span><span>אדום: קירות חדר 2 שנהרסו להרחבת הסלון</span></div>
+    <div class="legend-row"><span class="dot" style="background:#d97706;"></span><span>עץ/זהב: נגרות חדשה (ארון כניסה, אי, ארונות)</span></div>
+    <div class="legend-row"><span class="dot" style="background:#94a3b8;"></span><span>אפור/שמנת: קירות קיימים ללא שינוי</span></div>
+  </div>
+
+  <div class="dpad" id="dpad">
+    <div class="empty"></div>
+    <button data-move="fwd">▲</button>
+    <div class="empty"></div>
+    <button data-move="left">◀</button>
+    <button data-move="back">▼</button>
+    <button data-move="right">▶</button>
+  </div>
+
+  <div class="hint">גררו לסיבוב המבט • חצים / WASD או כפתורי הכיוון להליכה</div>
+
+  <div class="rooms-bar">
+    <span class="rooms-label">קפוץ לחדר:</span>
+    <button class="room-btn" data-room="entry">כניסה</button>
+    <button class="room-btn" data-room="living">סלון (איפה שהיה חדר 2)</button>
+    <button class="room-btn" data-room="kitchen">מטבח ופינת אוכל</button>
+    <button class="room-btn" data-room="master">חדר הורים</button>
+    <button class="room-btn" data-room="study">חדר עבודה עופר</button>
+    <button class="room-btn" data-room="mamad">ממ"ד / נכדים</button>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+
+    // Scene setup (1 unit = 1 meter; apartment approx 15.2m x 9.6m)
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x111827);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    wrap.appendChild(renderer.domElement);
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const dirLight = new THREE.DirectionalLight(0xfff7ed, 0.85);
+    dirLight.position.set(10, 18, 12);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.35);
+    fillLight.position.set(-10, 10, -8);
+    scene.add(fillLight);
+
+    // Materials
+    const matWall = new THREE.MeshLambertMaterial({ color: 0xe7e5e4 });
+    const matWallOuter = new THREE.MeshLambertMaterial({ color: 0xd6d3d1 });
+    const matOldWallSolid = new THREE.MeshLambertMaterial({ color: 0xe7e5e4 });
+    const matOldWallDiff = new THREE.MeshLambertMaterial({ color: 0xef4444, transparent: true, opacity: 0.45 });
+    const matFloor = new THREE.MeshLambertMaterial({ color: 0xdcd5c9 });
+    const matBathFloor = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
+    const matWood = new THREE.MeshLambertMaterial({ color: 0xc69b6c });
+    const matWoodDiff = new THREE.MeshLambertMaterial({ color: 0xd97706 });
+    const matCabinet = new THREE.MeshLambertMaterial({ color: 0xe8e0d4 });
+    const matSofa = new THREE.MeshLambertMaterial({ color: 0x64748b });
+    const matBed = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
+    const matBlanket = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+    const matDark = new THREE.MeshLambertMaterial({ color: 0x334155 });
+
+    const H = 2.75; // ceiling height 2.75m
+    const groupBase = new THREE.Group();
+    const groupNew = new THREE.Group();
+    const groupOld = new THREE.Group();
+    scene.add(groupBase, groupNew, groupOld);
+
+    function addBox(grp, x1, z1, x2, z2, y1, y2, mat) {
+      const w = Math.abs(x2 - x1), d = Math.abs(z2 - z1), h = Math.abs(y2 - y1);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      grp.add(mesh);
+      return mesh;
+    }
+
+    // Coordinate system centered roughly on apartment (X: -7.5..7.5, Z: -4.8..4.8)
+    // Top-left (-7.5, -4.5): Mamad | Guest Toilet | Entrance
+    // Bottom-left (-6.5..0, 0..3.8): Kitchen + Dining + Living Room
+    // Top-mid (0..4.5, -2.5..0): General Bath + Utility Balcony
+    // Far-right (4.5..7.5, -1.5..2.5): Ofer's Study
+    // Bottom-right (1.8..7.5, 2.0..4.8): Master Bedroom + Master Bath
+
+    // Floors
+    addBox(groupBase, -7.5, -4.5, -4.2, -1.5, -0.05, 0, matFloor); // Mamad
+    addBox(groupBase, -4.2, -4.5, -1.0, -1.5, -0.05, 0, matFloor); // Entry + Guest toilet
+    addBox(groupBase, -6.2, -1.5, 2.0, 3.6, -0.05, 0, matFloor);   // Kitchen + Dining + Living
+    addBox(groupBase, 0.0, -2.2, 4.2, -0.2, -0.05, 0, matBathFloor); // General Bath + Utility
+    addBox(groupBase, 2.0, -0.2, 4.5, 2.2, -0.05, 0, matFloor);    // Hallway
+    addBox(groupBase, 4.5, -1.0, 7.6, 2.3, -0.05, 0, matFloor);    // Ofer's Study
+    addBox(groupBase, 2.0, 2.2, 7.6, 4.9, -0.05, 0, matFloor);     // Master Suite
+
+    // Outer perimeter walls (Base)
+    addBox(groupBase, -7.6, -4.6, -1.0, -4.4, 0, H, matWallOuter); // Top-left outer
+    addBox(groupBase, -7.6, -4.6, -7.4, -1.4, 0, H, matWallOuter); // Mamad left
+    addBox(groupBase, -7.6, -1.6, -6.2, -1.4, 0, H, matWallOuter);
+    addBox(groupBase, -6.3, -1.6, -6.1, 3.7, 0, H, matWallOuter);  // Kitchen/Dining left
+    addBox(groupBase, -6.3, 3.5, 2.1, 3.7, 0, 1.0, matWallOuter);  // Living room balcony window sill
+    addBox(groupBase, 1.9, 3.5, 2.1, 4.9, 0, H, matWallOuter);     // Master left
+    addBox(groupBase, 1.9, 4.8, 7.7, 5.0, 0, H, matWallOuter);     // Master bottom
+    addBox(groupBase, 7.5, -1.1, 7.7, 5.0, 0, H, matWallOuter);    // Far right outer
+    addBox(groupBase, 4.2, -1.1, 7.7, -0.9, 0, H, matWallOuter);   // Study top
+    addBox(groupBase, -1.0, -2.3, 4.3, -2.1, 0, H, matWallOuter);  // Bath/Utility top
+
+    // Shared interior walls (Base)
+    addBox(groupBase, -4.3, -4.5, -4.1, -2.5, 0, H, matWall); // Mamad / Guest toilet divider
+    addBox(groupBase, -2.7, -4.5, -2.5, -2.7, 0, H, matWall); // Guest toilet right
+    addBox(groupBase, -4.2, -1.6, -2.2, -1.4, 0, H, matWall); // Kitchen top wall
+    addBox(groupBase, -0.1, -2.2, 0.1, -0.2, 0, H, matWall);  // Entry / General bath divider
+    addBox(groupBase, 0.0, -0.3, 1.2, -0.1, 0, H, matWall);   // General bath bottom
+    addBox(groupBase, 2.4, -2.2, 2.6, -0.2, 0, H, matWall);   // Bath / Utility divider
+    addBox(groupBase, 4.4, -1.0, 4.6, 0.5, 0, H, matWall);    // Study left wall
+    addBox(groupBase, 4.4, 1.4, 4.6, 2.3, 0, H, matWall);     // Study left wall lower
+    addBox(groupBase, 4.4, 2.2, 7.6, 2.4, 0, H, matWall);     // Study / Master divider
+    addBox(groupBase, 5.7, 2.3, 5.9, 4.8, 0, H, matWall);     // Master / Master bath divider
+    addBox(groupBase, 2.0, 0.4, 2.2, 3.6, 0, H, matWall);     // Living / Master suite divider
+
+    // --- BASE FURNITURE (Beds, Toilets, Tub) ---
+    // Mamad bed + closet
+    addBox(groupBase, -7.3, -4.2, -6.2, -2.2, 0, 0.52, matBed);
+    addBox(groupBase, -4.9, -4.3, -4.3, -2.7, 0, 2.75, matCabinet); // Grandchildren closet (160x275)
+    // Master bed
+    addBox(groupBase, 2.8, 3.0, 4.7, 4.7, 0, 0.55, matBed);
+    addBox(groupBase, 2.8, 3.3, 4.7, 4.6, 0.55, 0.62, matBlanket);
+    // General bath tub + vanity
+    addBox(groupBase, 0.1, -2.1, 1.8, -1.4, 0, 0.55, matBed);
+    addBox(groupBase, 0.1, -1.3, 0.6, -0.3, 0.13, 0.90, matCabinet);
+    // Ofer's sofa
+    addBox(groupBase, 6.5, -0.4, 7.4, 1.6, 0, 0.78, matSofa);
+
+    // --- NEW PLAN ONLY (groupNew): Open Living Room + Custom Carpentry ---
+    const newCarps = [];
+    function addNewCarp(x1, z1, x2, z2, y1, y2, mat = matWood) {
+      const m = addBox(groupNew, x1, z1, x2, z2, y1, y2, mat);
+      newCarps.push({ mesh: m, orig: mat });
+      return m;
+    }
+    // Entry Service Closet (202 x 235)
+    addNewCarp(-0.7, -2.1, -0.1, -0.1, 0, 2.35, matCabinet);
+    // Kitchen L-shape + Peninsula/Bar
+    addNewCarp(-6.1, -1.4, -2.6, -0.8, 0, 0.90, matCabinet);
+    addNewCarp(-6.1, -1.4, -5.4, 0.8, 0, 0.90, matCabinet);
+    addNewCarp(-6.1, 0.1, -3.5, 0.8, 0, 0.90, matWood); // Peninsula / Island
+    // Dining Table (6 seats)
+    addNewCarp(-5.5, 1.6, -3.9, 2.6, 0.72, 0.78, matWood);
+    addNewCarp(-5.4, 1.7, -5.3, 2.5, 0, 0.72, matDark);
+    addNewCarp(-4.1, 1.7, -4.0, 2.5, 0, 0.72, matDark);
+    // Expanded Living Room: Sofa + 2 Armchairs + Coffee Table + Media Wall
+    addNewCarp(-1.2, 2.5, 1.0, 3.4, 0, 0.78, matSofa); // Main sofa
+    addNewCarp(-1.8, 1.0, -1.0, 1.7, 0, 0.75, matSofa); // Armchair 1
+    addNewCarp(-1.8, 2.0, -1.0, 2.7, 0, 0.75, matSofa); // Armchair 2
+    addNewCarp(-0.5, 1.4, 0.6, 2.0, 0.35, 0.42, matWood); // Coffee table
+    addNewCarp(1.5, 0.5, 2.0, 3.0, 0, 0.55, matWood); // TV media console
+    // Master Sliding Closet (230 x 240)
+    addNewCarp(2.2, 0.5, 2.8, 2.8, 0, 2.40, matCabinet);
+    // Ofer's Study Wall Closet (304 x 275) + L-Desk
+    addNewCarp(4.6, 1.7, 7.5, 2.2, 0, 2.75, matCabinet);
+    addNewCarp(4.6, 0.2, 5.3, 1.7, 0.72, 0.76, matWood);
+    // Utility Balcony Closet (141 x 275)
+    addNewCarp(2.6, -2.1, 4.0, -1.5, 0, 2.75, matCabinet);
+    // Master Bath Floating Vanity (180 x 90)
+    addNewCarp(6.9, 2.6, 7.4, 4.4, 0.13, 0.90, matCabinet);
+
+    // --- OLD CONTRACTOR PLAN ONLY (groupOld): Room 2 (חדר 2) Walls! ---
+    const oldWallMeshes = [];
+    function addOldWall(x1, z1, x2, z2) {
+      const m = addBox(groupOld, x1, z1, x2, z2, 0, H, matOldWallSolid);
+      oldWallMeshes.push(m);
+      return m;
+    }
+    // Room 2 occupied the right side of the current living room (~2.75m x 2.95m)
+    addOldWall(-0.6, 0.4, -0.45, 3.55); // Left wall of Room 2 (cutting living room in half!)
+    addOldWall(-0.6, 0.4, 2.0, 0.55);   // Top wall of Room 2 (with hallway door)
+    // Old Room 2 bed
+    const oldBed = addBox(groupOld, 0.3, 1.4, 1.7, 3.3, 0, 0.50, matBed);
+
+    // State & Modes
+    let planMode = 'new'; // 'new' | 'old' | 'diff'
+    let viewMode = 'walk'; // 'walk' | 'doll'
+    let yaw = -Math.PI * 0.65, pitch = -0.05;
+    let camPos = new THREE.Vector3(-2.2, 1.62, -1.8); // Entryway looking into living room
+    let dollYaw = -0.6, dollPitch = 0.78, dollDist = 14.5;
+
+    const ROOMS = {
+      entry:   { pos: [-2.1, 1.62, -2.2], yaw: -0.45, pitch: -0.04 },
+      living:  { pos: [-2.4, 1.62, 1.8],  yaw: -1.45, pitch: -0.05 },
+      kitchen: { pos: [-4.2, 1.62, 0.5],  yaw: 1.45,  pitch: -0.06 },
+      master:  { pos: [3.6, 1.62, 2.7],   yaw: -2.4,  pitch: -0.08 },
+      study:   { pos: [5.8, 1.62, 0.5],   yaw: 0.9,   pitch: -0.06 },
+      mamad:   { pos: [-5.6, 1.62, -2.4], yaw: 2.3,   pitch: -0.06 }
+    };
+
+    function applyPlanMode(mode) {
+      planMode = mode;
+      document.getElementById('btn-plan-new').className = mode === 'new' ? 'active' : '';
+      document.getElementById('btn-plan-old').className = mode === 'old' ? 'active' : '';
+      document.getElementById('btn-plan-diff').className = mode === 'diff' ? 'diff-active' : '';
+
+      if (mode === 'new') {
+        groupNew.visible = true;
+        groupOld.visible = false;
+        newCarps.forEach(c => c.mesh.material = c.orig);
+      } else if (mode === 'old') {
+        groupNew.visible = false;
+        groupOld.visible = true;
+        oldWallMeshes.forEach(m => m.material = matOldWallSolid);
+        oldBed.visible = true;
+      } else {
+        // diff mode: show new plan + translucent red demolished walls!
+        groupNew.visible = true;
+        groupOld.visible = true;
+        oldWallMeshes.forEach(m => m.material = matOldWallDiff);
+        oldBed.visible = false;
+        newCarps.forEach(c => c.mesh.material = matWoodDiff);
+      }
+    }
+
+    function applyViewMode(mode) {
+      viewMode = mode;
+      document.getElementById('btn-view-walk').className = mode === 'walk' ? 'active' : '';
+      document.getElementById('btn-view-doll').className = mode === 'doll' ? 'active' : '';
+      document.getElementById('dpad').style.display = mode === 'walk' ? 'grid' : 'none';
+    }
+
+    document.getElementById('btn-plan-new').onclick = () => applyPlanMode('new');
+    document.getElementById('btn-plan-old').onclick = () => applyPlanMode('old');
+    document.getElementById('btn-plan-diff').onclick = () => applyPlanMode('diff');
+    document.getElementById('btn-view-walk').onclick = () => applyViewMode('walk');
+    document.getElementById('btn-view-doll').onclick = () => applyViewMode('doll');
+
+    document.querySelectorAll('.room-btn').forEach(btn => {
+      btn.onclick = () => {
+        const r = ROOMS[btn.dataset.room];
+        if (!r) return;
+        applyViewMode('walk');
+        camPos.set(r.pos[0], r.pos[1], r.pos[2]);
+        yaw = r.yaw;
+        pitch = r.pitch;
+      };
+    });
+
+    // Movement input (keyboard + on-screen D-pad)
+    const keys = { fwd: false, back: false, left: false, right: false };
+    window.addEventListener('keydown', e => {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.fwd = true;
+      if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.back = true;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.fwd = false;
+      if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.back = false;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+    });
+    document.querySelectorAll('#dpad button').forEach(btn => {
+      const dir = btn.dataset.move;
+      btn.addEventListener('pointerdown', e => { e.stopPropagation(); keys[dir] = true; });
+      btn.addEventListener('pointerup', () => { keys[dir] = false; });
+      btn.addEventListener('pointerleave', () => { keys[dir] = false; });
+    });
+
+    // Look / Orbit drag
+    let dragging = false, lx = 0, ly = 0;
+    renderer.domElement.addEventListener('pointerdown', e => {
+      dragging = true; lx = e.clientX; ly = e.clientY;
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      if (viewMode === 'walk') {
+        yaw -= dx * 0.005;
+        pitch = Math.max(-0.85, Math.min(0.65, pitch - dy * 0.004));
+      } else {
+        dollYaw -= dx * 0.006;
+        dollPitch = Math.max(0.25, Math.min(1.45, dollPitch + dy * 0.005));
+      }
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    renderer.domElement.addEventListener('wheel', e => {
+      if (viewMode === 'doll') {
+        dollDist = Math.max(6, Math.min(24, dollDist + e.deltaY * 0.01));
+      }
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    applyPlanMode('new');
+    applyViewMode('walk');
+
+    // Animation loop
+    function animate() {
+      requestAnimationFrame(animate);
+      if (viewMode === 'walk') {
+        const speed = 0.065;
+        const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
+        const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
+        if (keys.fwd)   { camPos.x += fwdX * speed; camPos.z += fwdZ * speed; }
+        if (keys.back)  { camPos.x -= fwdX * speed; camPos.z -= fwdZ * speed; }
+        if (keys.right) { camPos.x += rightX * speed; camPos.z += rightZ * speed; }
+        if (keys.left)  { camPos.x -= rightX * speed; camPos.z -= rightZ * speed; }
+        camPos.x = Math.max(-7.2, Math.min(7.2, camPos.x));
+        camPos.z = Math.max(-4.3, Math.min(4.6, camPos.z));
+
+        camera.position.copy(camPos);
+        const look = new THREE.Vector3(
+          camPos.x + Math.cos(pitch) * (-Math.sin(yaw)),
+          camPos.y + Math.sin(pitch),
+          camPos.z + Math.cos(pitch) * (-Math.cos(yaw))
+        );
+        camera.lookAt(look);
+      } else {
+        camera.position.set(
+          Math.sin(dollYaw) * Math.cos(dollPitch) * dollDist,
+          Math.sin(dollPitch) * dollDist,
+          Math.cos(dollYaw) * Math.cos(dollPitch) * dollDist
+        );
+        camera.lookAt(0, 0.5, 0.4);
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
