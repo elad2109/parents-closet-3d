@@ -112,6 +112,10 @@
 
     <div class="controls">
       <div class="control-row">
+        <span style="color:#64748b;font-weight:600;">תצוגה:</span>
+        <button id="btn-view-3d" class="active">תלת-ממד אינטראקטיבי</button>
+        <button id="btn-view-photo">הדמיה פוטוריאליסטית</button>
+        <span style="color:#cbd5e1;">|</span>
         <span style="color:#64748b;font-weight:600;">זווית:</span>
         <button data-angle="front" class="angle-btn">חזית</button>
         <button data-angle="right" class="angle-btn">תלת-ממד ימין</button>
@@ -132,6 +136,11 @@
           <option value="greige">אפור-בז' + אגוז חם</option>
         </select>
       </div>
+    </div>
+
+    <div id="photo-card" class="card hidden" style="text-align:center;background:#0f172a;">
+      <div id="label-photo" class="badge">הדמיה פוטוריאליסטית לפי שרטוט הנגרות</div>
+      <img id="photo-img" src="" alt="הדמיה פוטוריאליסטית" style="width:100%;max-height:540px;object-fit:contain;display:block;margin:0 auto;" />
     </div>
 
     <div id="viewport-grid" class="grid">
@@ -732,6 +741,7 @@
     let state = {
       item: ITEMS[urlParams.get('item')] ? urlParams.get('item') : 'entry_closet',
       mode: urlParams.get('mode') || 'A',
+      view: urlParams.get('view') || '3d',
       yaw: -0.32,
       pitch: 0.12,
       openDoors: false,
@@ -928,8 +938,32 @@
       else u.searchParams.delete('mode');
       window.history.replaceState({}, '', u);
 
-      drawAll();
+      const photoCard = document.getElementById('photo-card');
+      const photoImg = document.getElementById('photo-img');
+      document.getElementById('btn-view-3d').className = state.view === '3d' ? 'active' : '';
+      document.getElementById('btn-view-photo').className = state.view === 'photo' ? 'active' : '';
+      if (state.view === 'photo') {
+        viewportGrid.classList.add('hidden');
+        photoCard.classList.remove('hidden');
+        if (state.item === 'entry_closet' && state.mode === 'B') {
+          photoImg.src = './renders/photo_entry_closet_b.jpg';
+          document.getElementById('label-photo').textContent = `${cfg.nav} (חלופה ב: נישה בודדת) — הדמיה פוטוריאליסטית`;
+        } else if (state.item === 'entry_closet') {
+          photoImg.src = './renders/photo_entry_closet_a.jpg';
+          document.getElementById('label-photo').textContent = `${cfg.nav} (חלופה א: נישה כפולה) — הדמיה פוטוריאליסטית`;
+        } else {
+          photoImg.src = `./renders/photo_${state.item}.jpg`;
+          document.getElementById('label-photo').textContent = `${cfg.nav} — הדמיה פוטוריאליסטית לפי שרטוט הנגרות`;
+        }
+      } else {
+        photoCard.classList.add('hidden');
+        viewportGrid.classList.remove('hidden');
+        drawAll();
+      }
     }
+
+    document.getElementById('btn-view-3d').onclick = () => { state.view = '3d'; updateUI(); };
+    document.getElementById('btn-view-photo').onclick = () => { state.view = 'photo'; updateUI(); };
 
     document.getElementById('btn-opt-a').onclick = () => { state.mode = 'A'; updateUI(); };
     document.getElementById('btn-opt-b').onclick = () => { state.mode = 'B'; updateUI(); };
